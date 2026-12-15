@@ -458,7 +458,15 @@ function vSettings() {
   <div class="lbl"><span class="col">Windows notification<small>When a run finishes or something needs review</small></span>${sw("notify_pc", "Windows notification")}</div>
   <div class="lbl"><span class="col">Phone notification<small>Through the free ntfy app</small></span>${sw("notify_phone", "Phone notification")}</div>
   ${s.notify_phone === "1" ? `<form data-form="ntfy" class="col" style="gap:6px"><label class="col" style="gap:6px;font-weight:600;font-size:13px;color:#3A4150">ntfy topic name<small style="font-weight:400;color:var(--muted)">Subscribe to the same name in the ntfy app. Make it hard to guess.</small>
-  <span style="display:flex;gap:10px;flex-wrap:wrap"><input class="field" name="topic" style="flex:1 1 200px;min-width:0" value="${esc(s.ntfy_topic)}" placeholder="e.g. cleantube-x7k2q9"><button class="btn">Save</button></span></label></form>` : ""}</section>
+  <span style="display:flex;gap:10px;flex-wrap:wrap"><input class="field" name="topic" style="flex:1 1 200px;min-width:0" value="${esc(s.ntfy_topic)}" placeholder="e.g. cleantube-x7k2q9"><button class="btn">Save</button></span></label></form>` : ""}
+  <div class="lbl"><span class="col">After each run<small>Which videos are new and ready to watch</small></span>${sw("notify_runs", "Notify after each run")}</div>
+  <div class="lbl"><span class="col">Daily summary<small>Once a day; quiet days are skipped</small></span>${sw("daily_summary", "Daily summary")}</div>
+  ${s.daily_summary === "1" ? `<label class="lbl">Send the summary after${select("summary_hour", Array.from({ length: 24 }, (_, h) => [String(h), (h % 12 || 12) + (h < 12 ? " AM" : " PM")]))}</label>` : ""}
+  <p class="sub" style="line-height:1.5">Alerts always come through: videos set aside for review, YouTube sign-in expired, disk almost full, and cleaning not set up.</p>
+  ${s.notify_phone === "1" ? `<form data-form="nclick" class="col" style="gap:6px"><label class="col" style="gap:6px;font-weight:600;font-size:13px;color:#3A4150">Open when tapped (optional)<small style="font-weight:400;color:var(--muted)">For example your Jellyfin address, like http://100.101.102.103:8096</small>
+  <span style="display:flex;gap:10px;flex-wrap:wrap"><input class="field" name="click" style="flex:1 1 200px;min-width:0" value="${esc(s.notify_click)}" placeholder="http://..."><button class="btn">Save</button></span></label></form>` : ""}
+  <div style="display:flex;gap:10px;flex-wrap:wrap"><button class="btn" data-act="ntest" data-what="test">Send a test</button><button class="btn" data-act="ntest" data-what="summary">Send today's summary now</button></div>
+  ${S.is_windows && s.schedule === "off" && s.daily_summary === "1" ? `<p class="sub">The daily summary is sent by scheduled runs or while Clean Tube is open, so turn on "Run automatically" to get it every day.</p>` : ""}</section>
   ${updatesCard()}
   <section class="card pad stack"><h2>Phone (Jellyfin)</h2>
   <div class="lbl"><span class="col">Move cleaned videos to a Ready folder<small>Point Jellyfin at this folder. Only finished, cleaned videos ever land there.</small></span>
@@ -490,6 +498,7 @@ const ACT = {
   igrem: (b) => act("/api/words/ignore", { word: b.dataset.w, add: false }, { quiet: true }),
   setv: (b) => act("/api/settings", { [b.dataset.key]: b.dataset.v }, { quiet: true }),
   open: (b) => act("/api/open", { what: b.dataset.what }, { quiet: true }),
+  ntest: (b) => act("/api/notify/test", { what: b.dataset.what }),
   updcheck: () => act("/api/update/check"),
   upddisconnect: () => { if (confirm("Disconnect from GitHub? Clean Tube will stop checking for updates.")) return act("/api/update/token", { remove: true }); },
   updapply: async () => {
@@ -521,6 +530,7 @@ document.addEventListener("submit", async (e) => {
   if (k === "chadd") await act("/api/channels/add", { url: v("url") });
   if (k === "igadd") await act("/api/words/ignore", { word: v("word"), add: true }, { quiet: true });
   if (k === "ntfy") await act("/api/settings", { ntfy_topic: v("topic") });
+  if (k === "nclick") await act("/api/settings", { notify_click: v("click") });
   if (k === "updtoken") await act("/api/update/token", { token: v("token") });
   if (k === "ready") await act("/api/settings", { ready_folder: v("folder") });
 });

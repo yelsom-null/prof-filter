@@ -46,7 +46,7 @@ MODELS = ["tiny.en", "base.en", "small.en", "medium.en", "distil-small.en", "dis
 DEFAULTS = {
     "days": "7", "quality": "1080p", "schedule": "off", "clean_mode": "mute", "max_hits": "25",
     "model": "small.en", "keep_originals": "0", "min_free_gb": "10", "retention_days": "0",
-    "notify_pc": "1", "notify_phone": "0", "ntfy_topic": "", "clean_python": "", "ready_folder": "", "use_gpu": "1",
+    "notify_pc": "1", "notify_phone": "0", "ntfy_topic": "", "notify_runs": "1", "daily_summary": "1", "summary_hour": "20", "notify_click": "", "clean_python": "", "ready_folder": "", "use_gpu": "1",
 }
 
 
@@ -262,7 +262,12 @@ def validate_settings(body):
         elif k == "clean_mode" and v in ("mute", "quarantine"): out[k] = v
         elif k == "max_hits" and 1 <= as_int(v, 0) <= 1000: out[k] = str(as_int(v, 25))
         elif k == "model" and v in MODELS: out[k] = v
-        elif k in ("keep_originals", "notify_pc", "notify_phone", "use_gpu") and v in ("0", "1"): out[k] = v
+        elif k in ("keep_originals", "notify_pc", "notify_phone", "use_gpu", "notify_runs", "daily_summary") and v in ("0", "1"): out[k] = v
+        elif k == "summary_hour" and 0 <= as_int(v, -1) <= 23: out[k] = str(as_int(v, 20))
+        elif k == "notify_click":
+            if v and not re.fullmatch(r"https?://[^\s\"'<>]{1,300}", v):
+                raise ValueError("Tap-to-open link must start with http:// or https://")
+            out[k] = v
         elif k == "min_free_gb" and 0 <= as_int(v, -1) <= 5000: out[k] = str(as_int(v, 10))
         elif k == "retention_days" and 0 <= as_int(v, -1) <= 3650: out[k] = str(as_int(v, 0))
         elif k == "ntfy_topic" and re.fullmatch(r"[A-Za-z0-9_-]{0,64}", v): out[k] = v
@@ -596,24 +601,70 @@ def ytdlp_cmd():
 
 
 # ----------------------------------------------------------------- notifications
-def notify(text, ok=True):
+def notify(body, ok=True, title="Clean Tube", priority=3, tags=None):
+    """Windows notification and/or phone push (ntfy). title must be plain ASCII (an ntfy header)."""
     cfg = read_settings()
     if cfg.get("notify_pc") == "1" and IS_WIN:
         ps = ("[Windows.UI.Notifications.ToastNotificationManager, Windows.UI.Notifications, ContentType = WindowsRuntime] > $null;"
               "$t = [Windows.UI.Notifications.ToastNotificationManager]::GetTemplateContent([Windows.UI.Notifications.ToastTemplateType]::ToastText02);"
-              "$x = $t.GetElementsByTagName('text'); $x.Item(0).AppendChild($t.CreateTextNode('Clean Tube')) > $null;"
+              "$x = $t.GetElementsByTagName('text'); $x.Item(0).AppendChild($t.CreateTextNode($env:CT_TITLE)) > $null;"
               "$x.Item(1).AppendChild($t.CreateTextNode($env:CT_MSG)) > $null;"
               "$id = '{1AC14E77-02E7-4E5D-B744-2EB1AE5198B7}\\WindowsPowerShell\\v1.0\\powershell.exe';"
               "[Windows.UI.Notifications.ToastNotificationManager]::CreateToastNotifier($id).Show([Windows.UI.Notifications.ToastNotification]::new($t))")
-        run_quiet(["powershell", "-NoProfile", "-Command", ps], timeout=30, env=dict(os.environ, CT_MSG=text))
+        run_quiet(["powershell", "-NoProfile", "-Command", ps], timeout=30, env=dict(os.environ, CT_MSG=body, CT_TITLE=title))
     topic = cfg.get("ntfy_topic", "")
     if cfg.get("notify_phone") == "1" and topic:
+        headers = {"Title": title.encode("ascii", "replace").decode(), "Priority": str(priority),
+                   "Tags": ",".join(tags or (["white_check_mark"] if ok else ["warning"]))}
+        if cfg.get("notify_click"):
+            headers["Click"] = cfg["notify_click"]
         try:
-            req = urllib.request.Request(f"https://ntfy.sh/{topic}", data=text.encode("utf-8"), method="POST",
-                                         headers={"Title": "Clean Tube", "Tags": "white_check_mark" if ok else "warning"})
+            req = urllib.request.Request(os.environ.get("CLEANTUBE_NTFY", "https://ntfy.sh") + f"/{topic}", data=body.encode("utf-8"), method="POST", headers=headers)
             urllib.request.urlopen(req, timeout=15)
         except Exception as e:
             log(f"phone notification failed: {e}")
+
+
+def short_list(titles, n=3):
+    titles = [t if len(t) <= 60 else t[:57] + "..." for t in titles]
+    return ", ".join(titles[:n]) + (f" +{len(titles) - n} more" if len(titles) > n else "")
+
+
+SUMMARY_STATE = ROOT / ".cleantube-summary.json"
+_summary_lock = threading.Lock()
+
+
+def maybe_daily_summary(force=False):
+    """Once a day, after the chosen hour, sends what happened today (by whichever run or app check comes first)."""
+    with _summary_lock:
+        cfg = read_settings()
+        if not force and (cfg.get("daily_summary") != "1" or datetime.now().hour < as_int(cfg.get("summary_hour"), 20)):
+            return False
+        today = datetime.now().strftime("%Y-%m-%d")
+        if not force and read_json(SUMMARY_STATE, {}).get("last") == today:
+            return False
+        reps = [r for r in read_reports() if r.get("time", "").startswith(today)]
+        ready = [nice_title(r["file"]) for r in reps if r.get("result") in ("clean", "muted", "skipped", "kept")]
+        muted = [r for r in reps if r.get("result") == "muted"]
+        words = sum(len(r.get("hits") or []) for r in muted)
+        review = review_items()
+        free, mn = shutil.disk_usage(ROOT).free / 1e9, as_int(cfg["min_free_gb"], 10)
+        if not force:
+            write_json(SUMMARY_STATE, {"last": today})
+        if not ready and not review and free >= mn * 1.5 and not force:
+            return False  # nothing to say: skip quiet days
+        lines = []
+        if ready:
+            lines.append(f"{len(ready)} new video{'s' if len(ready) != 1 else ''} ready: {short_list(ready)}")
+            if muted:
+                lines.append(f"{words} word{'s' if words != 1 else ''} muted across {len(muted)} video{'s' if len(muted) != 1 else ''}")
+        else:
+            lines.append("No new videos today.")
+        if review:
+            lines.append(f"{len(review)} waiting for your review in Clean Tube")
+        lines.append(f"{free:.0f} GB free" + (" (low: downloads pause soon)" if free < mn * 1.5 else ""))
+        notify("\n".join(lines), ok=not review, title="Clean Tube: today", priority=3, tags=["tv"])
+        return True
 
 
 # ----------------------------------------------------------------- the job runner
@@ -652,6 +703,7 @@ class Runner:
         self.downloaded, self.dl_errors = 0, 0
         self.counts = {"clean": 0, "muted": 0, "quarantined": 0, "skipped": 0, "failed": 0}
         self.notes, self.engine_missing, self.error = [], False, None
+        self.new_titles, self.signin_problem = [], False
         self.st, self._last_save = {}, 0
 
     # --- status
@@ -755,6 +807,7 @@ class Runner:
                 elif t.startswith("FILE|"):
                     fp = Path(t[5:])
                     self.downloaded += 1
+                    self.new_titles.append(nice_title(fp))
                     self.line("Saved: " + fp.name)
                     if self.inbox_on:
                         with INBOX.open("a", encoding="utf-8") as f:
@@ -766,6 +819,9 @@ class Runner:
                 else:
                     if t.startswith("ERROR"):
                         self.dl_errors += 1
+                        low = t.lower()
+                        if "sign in to confirm" in low or ("cookie" in low and ("expired" in low or "no longer valid" in low or "could not" in low)):
+                            self.signin_problem = True
                     self.line(t)
 
             self.stream(cmd, on_line)
@@ -934,12 +990,46 @@ class Runner:
                     fin["last_run"] = time.time()
                 self.save(**fin)
                 CANCEL.unlink(missing_ok=True)
-                if not self.cancelled and self.kind not in ("install", "gpu") and (
-                        self.downloaded or any(self.counts.values()) or not ok):
-                    notify(text, ok)
+                if not self.cancelled and self.kind not in ("install", "gpu"):
+                    try:
+                        self.send_notifications(text, ok)
+                    except Exception as e:
+                        log(f"notification failed: {e!r}")
             return True
         finally:
             JOB_LOCK.release()
+
+    def send_notifications(self, text, ok):
+        cfg = read_settings()
+        since = datetime.fromtimestamp(self.started).isoformat(timespec="seconds")
+        reps = [r for r in read_reports(500) if r.get("time", "") >= since]
+        held = [nice_title(r["file"]) for r in reps if r.get("result") == "quarantined"]
+        # alerts: always sent (if a notification channel is on), because they need you
+        if self.signin_problem:
+            notify("YouTube is asking Clean Tube to sign in again, so some videos didn't download.\n"
+                   f"Open {(cookie_browser() or 'your browser').capitalize()} on the PC, go to youtube.com and make sure you're signed in.",
+                   ok=False, title="Clean Tube: sign-in needed", priority=4, tags=["key"])
+        if any(n.startswith("Downloads skipped") for n in self.notes):
+            notify(next(n for n in self.notes if n.startswith("Downloads skipped")) + "\nFree some space or lower the minimum in Settings.",
+                   ok=False, title="Clean Tube: disk almost full", priority=4, tags=["floppy_disk"])
+        if self.engine_missing:
+            notify("Videos downloaded but couldn't be cleaned: the speech engine isn't installed.\nOpen Clean Tube > Settings > Check setup.",
+                   ok=False, title="Clean Tube: cleaning not set up", priority=4, tags=["warning"])
+        if held:
+            notify(f"Too much profanity to mute, so set aside: {short_list(held)}\nDecide what to do with {'it' if len(held) == 1 else 'them'} in Clean Tube > Review.",
+                   ok=False, title=f"Clean Tube: {len(held)} need{'s' if len(held) == 1 else ''} review", priority=4, tags=["triangular_flag_on_post"])
+        if self.error or self.counts["failed"]:
+            notify(text, ok=False, title="Clean Tube: run had problems", priority=4, tags=["x"])
+        # the normal "here's what's new" message
+        elif cfg.get("notify_runs") == "1":
+            ready = [nice_title(r["file"]) for r in reps if r.get("result") in ("clean", "muted", "skipped")]
+            muted = sum(1 for r in reps if r.get("result") == "muted")
+            if ready:
+                body = f"Ready to watch: {short_list(ready)}" + (f"\n{muted} had words muted" if muted else "")
+                notify(body, ok=True, title=f"Clean Tube: {len(ready)} new video{'s' if len(ready) != 1 else ''} ready",
+                       priority=3, tags=["tv"])
+        if self.kind == "all":
+            maybe_daily_summary()
 
     def prune_queue(self):
         done = {r.get("path") for r in read_reports(500)
@@ -1243,6 +1333,15 @@ def check_update():
         UPDATE.update(checking=False, checked_at=datetime.now().strftime("%b %d, %I:%M %p").replace(" 0", " "))
 
 
+def summary_loop():
+    while True:
+        time.sleep(600)
+        try:
+            maybe_daily_summary()
+        except Exception as e:
+            log(f"daily summary failed: {e!r}")
+
+
 def update_loop():
     time.sleep(5)
     while True:
@@ -1391,6 +1490,16 @@ class Handler(BaseHTTPRequestHandler):
         if path == "/api/cancel":
             cancel_job()
             return "Cancelling..."
+        if path == "/api/notify/test":
+            cfg = read_settings()
+            if cfg.get("notify_pc") != "1" and not (cfg.get("notify_phone") == "1" and cfg.get("ntfy_topic")):
+                raise ValueError("Turn on Windows or phone notifications first (and set the ntfy topic for the phone).")
+            if b.get("what") == "summary":
+                maybe_daily_summary(force=True)
+                return "Sent today's summary."
+            notify("Notifications are working. You'll hear from Clean Tube after runs and when something needs you.",
+                   title="Clean Tube: test", tags=["wave"])
+            return "Test notification sent."
         if path == "/api/update/check":
             check_update()
             if UPDATE["error"]:
@@ -1517,6 +1626,7 @@ def main():
     log(f"app started (port {PORT})" + (" after an update" if restarted else ""))
     threading.Thread(target=run_checks, daemon=True).start()
     threading.Thread(target=update_loop, daemon=True).start()
+    threading.Thread(target=summary_loop, daemon=True).start()
     if "--no-browser" not in args:
         threading.Thread(target=watchdog, daemon=True).start()
         if not restarted:  # the window is already open after an update; it reloads itself
