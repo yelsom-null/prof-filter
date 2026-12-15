@@ -258,7 +258,7 @@ function vHome() {
   else {
     h += `<div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:18px">
     <div class="col" style="gap:6px;flex:1 1 320px"><h2 style="font-size:22px">Get new videos</h2>
-    <p class="sub" style="font-size:14px;line-height:1.5">Checks your ${plural(S.channels.length, "channel")} for anything from the last ${esc(s.days)} days, downloads it, then mutes any profanity.</p>
+    <p class="sub" style="font-size:14px;line-height:1.5">Checks ${(() => { const on = S.channels.filter((c) => c.enabled).length; return on === S.channels.length ? "your " + plural(on, "channel") : `${on} of your ${S.channels.length} channels <a href="#" data-tab="channels">(choose)</a>`; })()} for anything from the last ${esc(s.days)} days, downloads it, then mutes any profanity.</p>
     ${diskLow ? `<p style="margin:4px 0 0;color:#9F1F14;font-weight:600;font-size:13px">Downloads are paused: only ${S.disk.free_gb} GB free (minimum ${esc(s.min_free_gb)} GB). Free some space or lower the minimum in Settings.</p>` : ""}</div>
     <button class="btn primary big" data-act="run" data-kind="all">
     <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M7 4.5v15l13-7.5z"/></svg>Run everything now</button></div>`;
@@ -334,14 +334,21 @@ function vChannels() {
   h += `<section class="card" style="overflow:hidden">`;
   h += S.channels.length ? S.channels.map((c, i) => {
     const days = DAYS.some((d) => d[0] === String(c.days)) ? DAYS : DAYS.concat([[String(c.days), c.days + " days"]]);
-    return `<div class="row" style="padding:16px 20px"><div style="width:44px;height:44px;border-radius:99px;background:${COLORS[i % COLORS.length]};color:#fff;flex:none;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:16px">${esc((c.name[0] || "?").toUpperCase())}</div>
-    <div class="grow"><span class="t1" style="font-size:15px">${esc(c.name)}</span><span class="t2">${esc(c.url)}</span></div>
+    return `<div class="row" style="padding:16px 20px;${c.enabled ? "" : "background:#FAFBFC"}">
+    <div style="display:flex;flex-direction:column;align-items:center;gap:4px;font-weight:600;font-size:11px;color:var(--muted)">${sw2(c)}<span>${c.enabled ? "On" : "Off"}</span></div>
+    <div style="width:44px;height:44px;border-radius:99px;background:${c.enabled ? COLORS[i % COLORS.length] : "#C9CFD8"};color:#fff;flex:none;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:16px">${esc((c.name[0] || "?").toUpperCase())}</div>
+    <div class="grow"><span class="t1" style="font-size:15px;${c.enabled ? "" : "color:var(--muted)"}">${esc(c.name)}</span><span class="t2">${c.enabled ? "" : "Skipped on runs · "}${esc(c.url)}</span></div>
+    <button class="btn" data-act="chrun" data-url="${esc(c.url)}" data-name="${esc(c.name)}" ${running() ? "disabled" : ""}>Check now</button>
     <label class="col" style="gap:4px;font-weight:600;font-size:12px;color:var(--muted)">Look back<select class="field" data-change="chdays" data-url="${esc(c.url)}">${days.map((d) => opt(d[0], d[1], c.days)).join("")}</select></label>
     <label class="col" style="gap:4px;font-weight:600;font-size:12px;color:var(--muted)">Profanity<select class="field" data-change="chmode" data-url="${esc(c.url)}">${[["default", "Use default"], ["mute", "Mute words"], ["quarantine", "Set video aside"], ["off", "Don't clean"]].map((d) => opt(d[0], d[1], c.mode)).join("")}</select></label>
     <button class="icon-btn" aria-label="Remove channel" data-act="chremove" data-url="${esc(c.url)}" data-name="${esc(c.name)}"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14"/></svg></button></div>`;
   }).join("") : `<div class="empty">No channels yet. Paste a link above to add one.</div>`;
-  h += `</section><p class="sub">The profanity setting per channel takes effect once that channel's first video has downloaded.</p>`;
+  h += `</section><p class="sub">Channels switched off are skipped by "Run everything now" and scheduled runs. "Check now" checks just that one channel, on or off. The profanity setting per channel takes effect once that channel's first video has downloaded.</p>`;
   return h;
+}
+
+function sw2(c) {
+  return `<button class="sw ${c.enabled ? "on" : ""}" role="switch" aria-checked="${c.enabled}" aria-label="Check ${esc(c.name)} on runs" data-act="chtoggle" data-url="${esc(c.url)}" data-v="${c.enabled ? "0" : "1"}"><span></span></button>`;
 }
 
 function vWords() {
@@ -498,6 +505,8 @@ const ACT = {
   igrem: (b) => act("/api/words/ignore", { word: b.dataset.w, add: false }, { quiet: true }),
   setv: (b) => act("/api/settings", { [b.dataset.key]: b.dataset.v }, { quiet: true }),
   open: (b) => act("/api/open", { what: b.dataset.what }, { quiet: true }),
+  chtoggle: (b) => act("/api/channels/update", { url: b.dataset.url, enabled: b.dataset.v === "1" }, { quiet: true }),
+  chrun: async (b) => { await act("/api/run", { kind: "all", channels: [b.dataset.url] }, { quiet: true }); toast(`Checking ${b.dataset.name}...`); tab = "home"; renderChrome(); renderView(); },
   ntest: (b) => act("/api/notify/test", { what: b.dataset.what }),
   updcheck: () => act("/api/update/check"),
   upddisconnect: () => { if (confirm("Disconnect from GitHub? Clean Tube will stop checking for updates.")) return act("/api/update/token", { remove: true }); },

@@ -352,7 +352,12 @@ def channel_name(url, meta):
         return h.group(1)
     if "list=" in url:
         return "Playlist"
-    return url.rstrip("/").split("/")[-1] or url
+    parts = [x for x in url.split("?")[0].rstrip("/").split("/")
+             if x and x.lower() not in ("videos", "streams", "shorts", "featured", "live", "playlists")]
+    last = parts[-1] if parts else url
+    if re.fullmatch(r"UC[\w-]{20,}", last):
+        return "Channel " + last[2:8] + "…"  # shows its real name after the first download
+    return last
 
 
 def list_channels():
@@ -361,8 +366,14 @@ def list_channels():
     for url in read_channel_urls():
         m = meta.get(url, {})
         out.append({"url": url, "name": channel_name(url, meta), "days": str(m.get("days") or cfg["days"]),
-                    "mode": m.get("mode", "default"), "folder": m.get("folder", "")})
+                    "mode": m.get("mode", "default"), "folder": m.get("folder", ""),
+                    "enabled": m.get("enabled", True) is not False})
     return out
+
+
+def enabled_channels():
+    meta = channel_meta()
+    return [u for u in read_channel_urls() if meta.get(u, {}).get("enabled", True) is not False]
 
 
 def add_channel(url):
@@ -391,7 +402,7 @@ def remove_channel(url):
     save_channel_meta(meta)
 
 
-def update_channel(url, days=None, mode=None):
+def update_channel(url, days=None, mode=None, enabled=None):
     if url not in read_channel_urls():
         raise ValueError("Unknown channel.")
     meta = channel_meta()
@@ -404,6 +415,8 @@ def update_channel(url, days=None, mode=None):
         if mode not in ("default", "mute", "quarantine", "off"):
             raise ValueError("Invalid mode.")
         m["mode"] = mode
+    if enabled is not None:
+        m["enabled"] = bool(enabled)
     save_channel_meta(meta)
 
 
@@ -695,8 +708,9 @@ JOB_LOCK = threading.Lock()
 
 
 class Runner:
-    def __init__(self, kind, files=None, force=False):
+    def __init__(self, kind, files=None, force=False, channels=None):
         self.kind, self.files, self.force = kind, list(files or []), force
+        self.only_channels = list(channels) if channels else None  # a one-off run of chosen channels
         self.proc, self.cancelled, self.done = None, False, False
         self.procs, self._plock, self._slock = set(), threading.Lock(), threading.Lock()
         self.inbox_on = False
@@ -767,10 +781,19 @@ class Runner:
         self.save(ytdlp_updated=time.time())
 
     def download(self, lo=5, hi=50):
-        cfg, urls, meta = read_settings(), read_channel_urls(), channel_meta()
+        cfg, meta = read_settings(), channel_meta()
+        all_urls = read_channel_urls()
+        if self.only_channels:
+            urls = [u for u in all_urls if u in self.only_channels]
+        else:
+            urls = enabled_channels()
         if not urls:
-            self.notes.append("No channels to check.")
+            self.notes.append("No channels to check." if not all_urls else
+                              "All channels are turned off, so nothing was downloaded (Channels page).")
             return
+        skipped = len(all_urls) - len(urls)
+        if skipped and not self.only_channels:
+            self.line(f"Checking {len(urls)} of {len(all_urls)} channels ({skipped} turned off).")
         free = shutil.disk_usage(ROOT).free / 1e9
         mn = as_int(cfg["min_free_gb"], 10)
         if free < mn:
@@ -1073,12 +1096,12 @@ class Runner:
         return text, ok
 
 
-def start_job(kind, files=None, force=False):
+def start_job(kind, files=None, force=False, channels=None):
     if not PY:
         raise ValueError("Python isn't installed, so Clean Tube can't download or clean. See Settings › Check setup.")
     if read_status().get("running") or JOB_LOCK.locked():
         raise ValueError("A run is already in progress.")
-    threading.Thread(target=Runner(kind, files, force).run, daemon=True).start()
+    threading.Thread(target=Runner(kind, files, force, channels).run, daemon=True).start()
     time.sleep(0.2)
 
 
@@ -1485,7 +1508,12 @@ class Handler(BaseHTTPRequestHandler):
         if path == "/api/run":
             if b.get("kind") not in ("all", "clean"):
                 raise ValueError("Unknown run type.")
-            start_job(b["kind"])
+            chans = b.get("channels")
+            if chans is not None:
+                known = set(read_channel_urls())
+                if not isinstance(chans, list) or not chans or any(c not in known for c in chans):
+                    raise ValueError("Pick at least one channel from the list.")
+            start_job(b["kind"], channels=chans)
             return "Started."
         if path == "/api/cancel":
             cancel_job()
@@ -1547,7 +1575,7 @@ class Handler(BaseHTTPRequestHandler):
             remove_channel(str(b.get("url", "")))
             return "Removed. Videos already downloaded stay put."
         if path == "/api/channels/update":
-            update_channel(str(b.get("url", "")), b.get("days"), b.get("mode"))
+            update_channel(str(b.get("url", "")), b.get("days"), b.get("mode"), b.get("enabled"))
             return "Saved."
         if path == "/api/words/test":
             return word_test(str(b.get("text", "")))
