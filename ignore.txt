@@ -1,0 +1,59 @@
+# Words in badwords.txt that should NOT be muted (one per line).
+# Your badwords.txt is a "NSFW search blocklist", so it includes clinical, news and history terms
+# (sex, rape, nude, intercourse...) that come up constantly in commentary, health and Bible content.
+# Delete any line here if you DO want that word muted.
+sex
+sexual
+sexually
+sexuality
+sexy
+rape
+raping
+rapist
+nude
+nudity
+erotic
+intercourse
+domination
+escort
+genitals
+penis
+vagina
+anus
+rectum
+semen
+vulva
+clitoris
+nipple
+nipples
+orgasm
+masturbate
+masturbating
+masturbation
+ejaculation
+pedophile
+paedophile
+incest
+sodomy
+bondage
+bestiality
+swastika
+neonazi
+hooker
+undressing
+tied up
+how to kill
+how to murder
+strip club
+santorum
+cialis
+viagra
+playboy
+octopussy
+lolita
+eunuch
+tit
+butt
+suck
+sucks
+grope

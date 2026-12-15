@@ -1,0 +1,534 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Clean Tube</title>
+<style>
+:root{--bg:#F4F5F7;--ink:#15181D;--muted:#5B6474;--line:#E1E5EB;--soft:#EEF0F4;--accent:#2457D6;--accent2:#1D47B3}
+*{box-sizing:border-box}
+body{margin:0;font-family:"Segoe UI Variable Text","Segoe UI",Inter,system-ui,sans-serif;color:var(--ink);background:var(--bg);font-size:14px}
+h1,h2,h3{font-family:"Segoe UI Variable Display","Segoe UI",Inter,sans-serif;margin:0}
+a{color:var(--accent)}
+#app{min-height:100vh;display:flex;flex-wrap:wrap;align-items:stretch}
+aside{flex:1 1 200px;background:#FBFBFC;border-right:1px solid var(--line);padding:22px 14px;display:flex;flex-direction:column;gap:22px}
+main{flex:999 1 560px;min-width:0;padding:28px 32px 56px;display:flex;flex-direction:column;gap:20px}
+#view{display:flex;flex-direction:column;gap:20px}
+.tile .t2{white-space:normal}
+.brand{display:flex;align-items:center;gap:12px;padding:0 6px}
+.logo{width:38px;height:38px;border-radius:11px;background:var(--ink);color:#fff;display:flex;align-items:center;justify-content:center;flex:none}
+nav{display:flex;flex-wrap:wrap;gap:4px}
+.nav{display:flex;align-items:center;gap:12px;flex:1 1 170px;min-height:44px;padding:0 12px;border:0;border-radius:10px;background:transparent;color:#3A4150;font:500 14px inherit;font-family:inherit;cursor:pointer;text-align:left}
+.nav:hover{background:#E9ECF1}
+.nav.on{background:var(--ink);color:#fff}
+.badge{margin-left:auto;min-width:22px;height:22px;padding:0 6px;border-radius:99px;background:#FDF0DC;color:#8A4A06;font-weight:700;font-size:12px;line-height:22px;text-align:center}
+.nav.on .badge{background:#2C323C;color:#fff}
+.card{background:#fff;border:1px solid var(--line);border-radius:16px}
+.pad{padding:22px}
+.btn{min-height:44px;padding:0 16px;border-radius:10px;border:1px solid #D5DAE2;background:#fff;color:var(--ink);font-weight:600;font-size:14px;font-family:inherit;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:8px;white-space:nowrap}
+.btn:hover{background:#F0F2F5}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:#fff}
+.btn.primary:hover{background:var(--accent2)}
+.btn.big{min-height:52px;padding:0 24px;font-size:16px}
+.btn.danger{color:#B42318;border-color:#F1C4BF}
+.btn.danger:hover{background:#FDF1EF}
+.btn.ghost{border-color:transparent;background:transparent}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.icon-btn{width:44px;height:44px;border-radius:10px;border:1px solid transparent;background:transparent;color:var(--muted);cursor:pointer;display:inline-flex;align-items:center;justify-content:center;font-size:18px;font-family:inherit}
+.icon-btn.box{border-color:#D5DAE2}
+.icon-btn:hover{background:#F0F2F5;color:var(--ink)}
+.chip{display:inline-flex;align-items:center;gap:6px;height:26px;padding:0 10px;border-radius:999px;font-weight:600;font-size:12px;background:var(--soft);color:#3A4150;white-space:nowrap}
+.chip.ok{background:#E3F4EA;color:#17633A}.chip.warn{background:#FDF0DC;color:#8A4A06}
+.chip.bad{background:#FCE7E4;color:#9F1F14}.chip.info{background:#E5ECFB;color:#1D47B3}
+.chip .x{border:0;background:transparent;color:inherit;cursor:pointer;padding:0;width:20px;height:20px;border-radius:99px;font-size:14px;line-height:1}
+.chip .x:hover{background:rgba(0,0,0,.08)}
+.seg{display:inline-flex;flex-wrap:wrap;background:var(--soft);border-radius:12px;padding:3px;gap:3px}
+.seg button{min-height:40px;padding:0 14px;border:0;border-radius:9px;background:transparent;color:#3A4150;font-weight:600;font-size:13px;font-family:inherit;cursor:pointer}
+.seg button.on{background:#fff;color:var(--ink);box-shadow:0 1px 2px rgba(16,24,40,.12)}
+.sw{position:relative;width:48px;height:28px;flex:none;border-radius:99px;border:0;background:#C9CFD8;cursor:pointer;padding:0}
+.sw span{position:absolute;top:3px;left:3px;width:22px;height:22px;border-radius:99px;background:#fff;box-shadow:0 1px 2px rgba(0,0,0,.2);transition:left .15s}
+.sw.on{background:var(--accent)}.sw.on span{left:23px}
+.field{min-height:44px;border:1px solid #D5DAE2;border-radius:10px;padding:0 12px;font-weight:500;font-size:14px;font-family:inherit;color:var(--ink);background:#fff}
+:focus-visible{outline:3px solid #9DB6F2;outline-offset:1px}
+.bar{height:8px;background:#E6E9EE;border-radius:99px;overflow:hidden}.bar>div{height:100%;background:var(--accent);transition:width .4s}
+.bar.thick{height:10px}
+.step{display:flex;align-items:center;gap:10px;flex:1 1 140px;min-width:0;font-weight:600;font-size:13px;color:var(--muted)}
+.step .dot{width:28px;height:28px;flex:none;border-radius:99px;display:inline-flex;align-items:center;justify-content:center;background:var(--soft);color:var(--muted);font-weight:700;font-size:12px}
+.step.now{color:var(--ink)}.step.now .dot{background:var(--accent);color:#fff}
+.step.done{color:#17633A}.step.done .dot{background:#E3F4EA;color:#17633A}
+.row{display:flex;flex-wrap:wrap;align-items:center;gap:12px;padding:12px 20px;border-bottom:1px solid var(--soft)}
+.row:last-child{border-bottom:0}
+.row:hover{background:#FAFBFC}
+.grow{flex:1 1 240px;min-width:0;display:flex;flex-direction:column;gap:2px}
+.t1{font-weight:600;font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.t2{font-size:12px;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sub{color:var(--muted);font-size:13px;margin:0}
+.head{padding:16px 20px;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+.head h2,.card h2{font-size:17px;font-weight:600}
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:16px}
+.tile{background:#fff;border:1px solid var(--line);border-radius:14px;padding:18px;display:flex;flex-direction:column;gap:6px;text-align:left;font:inherit;color:inherit}
+button.tile{cursor:pointer}button.tile:hover{border-color:#C3CBD7}
+.tile .k{font-size:13px;color:var(--muted);font-weight:600}
+.tile .v{font-size:32px;font-weight:700;font-family:"Segoe UI Variable Display","Segoe UI",sans-serif}
+.tile .l{font-size:13px;color:var(--accent);font-weight:600}
+.warnbox{background:#FFF8EC;border:1px solid #F3D19C;border-radius:14px;padding:14px 16px;display:flex;flex-wrap:wrap;align-items:center;gap:14px}
+.result{margin:0;font-size:13px;font-weight:600;padding:10px 12px;border-radius:10px}
+.result.ok{background:#E3F4EA;color:#17633A}.result.bad{background:#FDF0DC;color:#6B3D07}
+.rev{display:flex;align-items:center;gap:12px;width:100%;min-height:64px;padding:10px 14px;border:1px solid transparent;border-radius:12px;background:transparent;text-align:left;cursor:pointer;font:inherit;color:inherit}
+.rev:hover{background:var(--bg)}.rev.on{background:#EEF3FD;border-color:#BCD0F5}
+.thumb{width:64px;height:36px;border-radius:6px;background:#E6E9EE;flex:none;display:flex;align-items:center;justify-content:center;color:#8A93A3}
+.timeline{position:relative;height:40px;background:#F1F3F6;border-radius:8px;overflow:hidden}
+.timeline i{position:absolute;top:6px;bottom:6px;width:3px;border-radius:2px;background:#C2410C}
+.tok{display:inline-block;padding:2px 6px;border-radius:6px;margin:2px}
+.tok.bad{background:#FCE7E4;color:#9F1F14;text-decoration:line-through;font-weight:600}
+.tok.safe{background:#E3F4EA;color:#17633A;font-weight:600}
+.lbl{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;font-weight:600;font-size:13px;color:#3A4150}
+.col{display:flex;flex-direction:column;gap:2px}
+.col small{font-size:12px;color:var(--muted);font-weight:400}
+details.log summary{cursor:pointer;font-weight:600;color:var(--muted);padding:4px 0}
+details.log pre{background:#15181D;color:#D7DCE4;border-radius:10px;padding:12px;font:12px/1.5 Consolas,monospace;max-height:260px;overflow:auto;white-space:pre-wrap;word-break:break-word}
+#toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);max-width:calc(100% - 32px);background:var(--ink);color:#fff;padding:14px 18px;border-radius:12px;font-weight:500;box-shadow:0 8px 24px rgba(16,24,40,.25);z-index:10}
+#toast[hidden]{display:none}
+.empty{padding:28px 20px;text-align:center;color:var(--muted)}
+.settings-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:20px}
+.stack{display:flex;flex-direction:column;gap:16px}
+.offline{background:#FCE7E4;color:#9F1F14;border-radius:12px;padding:12px 16px;font-weight:600}
+</style>
+</head>
+<body>
+<div id="app">
+<aside>
+<div class="brand">
+<div class="logo"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="5" width="20" height="14" rx="4"/><path d="M10 9.5v5l4.5-2.5z" fill="currentColor"/></svg></div>
+<div class="col"><strong style="font-size:17px">Clean Tube</strong><span class="t2">Downloads, minus the swearing</span></div>
+</div>
+<nav aria-label="Main">
+<button class="nav" data-tab="home"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg><span>Home</span></button>
+<button class="nav" data-tab="queue"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 5L6 9H2v6h4l5 4z"/><path d="M22 9l-6 6M16 9l6 6"/></svg><span>Clean videos</span><span class="badge" id="b-queue" hidden></span></button>
+<button class="nav" data-tab="review"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 22V4M4 4h13l-2 4 2 4H4"/></svg><span>Review</span><span class="badge" id="b-review" hidden></span></button>
+<button class="nav" data-tab="channels"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="7" width="20" height="14" rx="3"/><path d="M8 2l4 4 4-4"/></svg><span>Channels</span></button>
+<button class="nav" data-tab="words"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7V4h16v3M9 20h6M12 4v16"/></svg><span>Word lists</span></button>
+<button class="nav" data-tab="settings"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M4.2 4.2l2.1 2.1M17.7 17.7l2.1 2.1M2 12h3M19 12h3M4.2 19.8l2.1-2.1M17.7 6.3l2.1-2.1"/></svg><span>Settings</span><span class="badge" id="b-settings" hidden></span></button>
+</nav>
+<div id="upd" style="margin-top:auto"></div>
+<div class="card" style="padding:14px;display:flex;flex-direction:column;gap:6px;border-radius:12px">
+<span style="font-weight:600;font-size:12px;color:var(--muted);text-transform:uppercase;letter-spacing:.04em">Schedule</span>
+<span style="font-weight:600" id="sched-next">Next run: -</span>
+<span class="t2" id="sched-last" style="white-space:normal"></span>
+</div>
+</aside>
+<main>
+<header class="col" style="gap:4px"><h1 id="title" style="font-size:28px">Home</h1><p class="sub" id="subtitle" style="font-size:14px"></p></header>
+<div id="banner"></div>
+<div id="view"><p class="sub">Loading...</p></div>
+</main>
+</div>
+<div id="toast" role="status" hidden></div>
+
+<script>
+const TOKEN = "__TOKEN__";
+let S = null, tab = "home", selReview = null, logOpen = false, pollT = null, testT = null, testText = "That spicy butter was good as shit";
+const LIVE = { home: 1, queue: 1, review: 1 };
+const HEADS = {
+  home: ["Home", "Everything at a glance."],
+  queue: ["Clean videos", "Videos waiting to have profanity muted."],
+  review: ["Review", "Videos with more flagged words than your limit. Decide what happens to each one."],
+  channels: ["Channels", "What Clean Tube checks for new videos."],
+  words: ["Word lists", "What gets muted, and what never does."],
+  settings: ["Settings", "Changes save automatically."]
+};
+const $ = (s) => document.querySelector(s);
+const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const plural = (n, w) => `${n} ${w}${n === 1 ? "" : "s"}`;
+const check = (id) => (S && S.checks.items || []).find((c) => c.id === id);
+const engineOk = () => { const c = check("engine"); return !c || c.ok; };
+const running = () => S && S.status.running;
+
+async function api(path, body) {
+  const r = await fetch(path, {
+    method: body === undefined ? "GET" : "POST",
+    headers: { "X-Token": TOKEN, "Content-Type": "application/json" },
+    body: body === undefined ? undefined : JSON.stringify(body)
+  });
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(j.error || "Error " + r.status);
+  return j;
+}
+function toast(msg) {
+  const t = $("#toast"); t.textContent = msg; t.hidden = false;
+  clearTimeout(toast.t); toast.t = setTimeout(() => (t.hidden = true), 4500);
+}
+async function act(path, body, opts = {}) {
+  try {
+    const r = await api(path, body || {});
+    if (r.message && !opts.quiet) toast(r.message);
+    await refresh(true);
+    return r;
+  } catch (e) { toast(e.message); }
+}
+function editing() {
+  const a = document.activeElement;
+  return a && $("#view").contains(a) && /INPUT|SELECT|TEXTAREA/.test(a.tagName);
+}
+async function refresh(force) {
+  clearTimeout(pollT);
+  try {
+    S = await api("/api/state");
+    renderChrome();
+    if (force || (LIVE[tab] && !editing())) renderView();
+  } catch (e) {
+    $("#banner").innerHTML = `<div class="offline">Can't reach Clean Tube. If you closed it, start it again from Clean Tube.bat.</div>`;
+  }
+  pollT = setTimeout(refresh, running() || (S && S.checks.running) ? 1000 : 4000);
+}
+
+/* ---------------- chrome ---------------- */
+function renderChrome() {
+  document.querySelectorAll(".nav").forEach((b) => b.classList.toggle("on", b.dataset.tab === tab));
+  const setBadge = (id, n) => { const b = $(id); b.hidden = !n; b.textContent = n || ""; };
+  setBadge("#b-queue", S.waiting.length);
+  setBadge("#b-review", S.review.length);
+  setBadge("#b-settings", (S.checks.items || []).filter((c) => !c.ok).length);
+  $("#title").textContent = HEADS[tab][0];
+  $("#subtitle").textContent = HEADS[tab][1];
+  const u = S.update || {};
+  $("#upd").innerHTML = u.available && u.has_token ? `<div class="card" style="padding:14px;display:flex;flex-direction:column;gap:8px;border-color:#BCD0F5;background:#F5F8FE;border-radius:12px">
+    <strong>Update available</strong><span class="t2" style="white-space:normal">${esc((u.changes || [])[0] || "")}${(u.changes || []).length > 1 ? ` (+${u.changes.length - 1} more)` : ""}</span>
+    <button class="btn primary" data-act="updapply" ${running() ? "disabled" : ""}>Update now</button></div>` : "";
+  $("#sched-next").textContent = S.next_run ? "Next run: " + S.next_run : "Not scheduled";
+  $("#sched-last").textContent = S.status.last_run_text ? "Last run " + S.status.last_run_text : "No runs yet";
+  const st = S.status;
+  const showBanner = st.running && !(tab === "home");
+  $("#banner").innerHTML = showBanner ? `<div class="card" style="border-color:#BCD0F5;border-radius:14px;padding:14px 16px;display:flex;flex-wrap:wrap;align-items:center;gap:14px">
+    <div style="flex:1 1 260px;min-width:0;display:flex;flex-direction:column;gap:8px"><span class="t1">${esc(st.phase)}${st.item ? ` <span style="font-weight:400;color:var(--muted)">· ${esc(st.item)}</span>` : ""}</span>
+    <div class="bar"><div style="width:${st.pct || 0}%"></div></div>${st.side ? `<span class="t2" style="white-space:normal">Also: ${esc(st.side)}</span>` : ""}</div>
+    <span class="t2">${Math.round(st.pct || 0)}%</span><button class="btn" data-act="cancel">Cancel</button></div>` : "";
+}
+
+/* ---------------- views ---------------- */
+function renderView() {
+  const v = { home: vHome, queue: vQueue, review: vReview, channels: vChannels, words: vWords, settings: vSettings }[tab];
+  $("#view").innerHTML = v();
+  if (tab === "words") runTest();
+}
+
+function engineWarning() {
+  if (engineOk()) return "";
+  const busy = running();
+  return `<div class="warnbox"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#8A4A06" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l10 18H2z"/><path d="M12 10v4M12 17.5v.5"/></svg>
+  <div style="flex:1 1 260px" class="col"><strong style="color:#5B3203">The speech engine isn't installed</strong><span style="font-size:13px;color:#6B3D07">Videos will still download, but cleaning can't run until it's installed.</span></div>
+  <button class="btn" data-act="install" ${busy ? "disabled" : ""}>${busy && S.status.kind === "install" ? "Installing..." : "Install it"}</button></div>`;
+}
+
+function progressBlock(st) {
+  let steps = "";
+  if (st.kind === "all") {
+    const order = ["check", "download", "clean", "done"], idx = order.indexOf(st.step);
+    steps = `<div style="display:flex;flex-wrap:wrap;gap:12px">${["Check channels", "Download", "Clean", "Done"].map((l, i) =>
+      `<div class="step ${i < idx ? "done" : i === idx ? "now" : ""}"><span class="dot">${i < idx ? "✓" : i + 1}</span><span>${l}</span></div>`).join("")}</div>`;
+  }
+  return `<div class="stack">${steps}
+  <div class="col" style="gap:8px"><div style="display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap"><strong style="font-size:16px">${esc(st.phase)}</strong><span class="t2">${Math.round(st.pct || 0)}%</span></div>
+  <div class="bar thick"><div style="width:${st.pct || 0}%"></div></div><span class="t2" style="min-height:18px">${esc(st.item || "")}</span>
+  ${st.side ? `<span class="t2" style="white-space:normal;color:#1D47B3;font-weight:600">At the same time: ${esc(st.side)}</span>` : ""}</div>
+  <div><button class="btn" data-act="cancel">Cancel run</button></div></div>`;
+}
+
+function chipFor(r) {
+  if (r.result === "muted") return `<span class="chip info">${plural(r.n, "word")} muted</span>`;
+  if (r.result === "clean") return `<span class="chip ok">No profanity</span>`;
+  if (r.result === "kept") return `<span class="chip">Kept unmuted</span>`;
+  if (r.result === "skipped") return `<span class="chip">Cleaning off</span>`;
+  return `<span class="chip warn">Set aside</span>`;
+}
+
+function logBlock() {
+  const lines = S.status.log || [];
+  if (!lines.length) return "";
+  return `<details class="log" ${logOpen ? "open" : ""} data-log><summary>Activity log</summary><pre>${esc(lines.slice(-40).join("\n"))}</pre>
+  <button class="btn ghost" data-act="open" data-what="log">Open full log</button></details>`;
+}
+
+function vHome() {
+  const st = S.status, s = S.settings;
+  const diskLow = S.disk.free_gb < +s.min_free_gb;
+  let h = engineWarning();
+  h += `<section class="card pad">`;
+  if (st.running) h += progressBlock(st);
+  else {
+    h += `<div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:18px">
+    <div class="col" style="gap:6px;flex:1 1 320px"><h2 style="font-size:22px">Get new videos</h2>
+    <p class="sub" style="font-size:14px;line-height:1.5">Checks your ${plural(S.channels.length, "channel")} for anything from the last ${esc(s.days)} days, downloads it, then mutes any profanity.</p>
+    ${diskLow ? `<p style="margin:4px 0 0;color:#9F1F14;font-weight:600;font-size:13px">Downloads are paused: only ${S.disk.free_gb} GB free (minimum ${esc(s.min_free_gb)} GB). Free some space or lower the minimum in Settings.</p>` : ""}</div>
+    <button class="btn primary big" data-act="run" data-kind="all">
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M7 4.5v15l13-7.5z"/></svg>Run everything now</button></div>`;
+    if (st.result) h += `<p class="result ${st.result.ok ? "ok" : "bad"}" style="margin-top:16px">Last run${st.result_at ? " (" + esc(st.result_at) + ")" : ""}: ${esc(st.result.text)}</p>`;
+  }
+  h += `</section>`;
+  const used = Math.round((1 - S.disk.free_gb / Math.max(1, S.disk.total_gb)) * 100);
+  h += `<div class="tiles">
+  <button class="tile" data-tab="queue"><span class="k">Waiting to clean</span><span class="v">${S.waiting.length}</span><span class="l">Open queue</span></button>
+  <div class="tile"><span class="k">Cleaned this week</span><span class="v">${S.week.cleaned}</span><span class="t2">${S.week.muted} had words muted</span></div>
+  <button class="tile" data-tab="review"><span class="k">Needs your review</span><span class="v" style="color:#8A4A06">${S.review.length}</span><span class="l">Too much profanity to mute</span></button>
+  <div class="tile"><span class="k">Free disk space</span><span class="v">${S.disk.free_gb} GB</span><div class="bar"><div style="width:${used}%;background:${diskLow ? "#B42318" : "#3A4150"}"></div></div><span class="t2">of ${S.disk.total_gb} GB · downloads pause below ${esc(s.min_free_gb)} GB</span></div>
+  </div>`;
+  h += `<section class="card" style="overflow:hidden"><div class="head"><h2>Recent videos</h2><button class="btn ghost" data-act="open" data-what="folder">Open YouTube folder</button></div>`;
+  h += S.recent.length ? S.recent.map((r) => `<div class="row"><div class="thumb"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg></div>
+    <div class="grow"><span class="t1">${esc(r.title)}</span><span class="t2">${esc(r.channel)}${r.date ? " · " + esc(r.date) : ""}</span></div>${chipFor(r)}</div>`).join("")
+    : `<div class="empty">Nothing cleaned yet. Press Run everything now to get started.</div>`;
+  h += `</section>` + logBlock();
+  return h;
+}
+
+function vQueue() {
+  const busy = running(), n = S.waiting.length;
+  let h = `<section class="card pad stack">
+  <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:14px">
+  <div class="col" style="flex:1 1 280px;gap:4px"><h2>Add your own videos</h2><p class="sub">Any .mp4, .mkv, .webm or .mov file, from anywhere on your computer. It's cleaned in place.</p></div>
+  <button class="btn" data-act="pick" ${busy ? "disabled" : ""}><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Choose videos...</button></div>
+  <form data-form="qadd" style="display:flex;gap:10px;flex-wrap:wrap"><input class="field" name="path" style="flex:1 1 300px;min-width:0" aria-label="Video file path" placeholder="Or paste a file path, e.g. C:\\Users\\you\\Videos\\clip.mp4"><button class="btn">Add</button></form>
+  </section>`;
+  h += `<section class="card" style="overflow:hidden"><div class="head"><div class="col"><h2>Waiting to clean (${n})</h2><span class="t2" style="white-space:normal">New downloads show up here automatically.</span></div>
+  <button class="btn primary" data-act="run" data-kind="clean" ${busy || !engineOk() || !n ? "disabled" : ""}><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M7 4.5v15l13-7.5z"/></svg>Clean ${n} now</button></div>`;
+  if (!engineOk() && n) h += `<div style="padding:10px 20px;background:#FFF8EC;color:#6B3D07;font-size:13px;border-bottom:1px solid #F3D19C">Install the speech engine first (Settings › Check setup).</div>`;
+  h += n ? S.waiting.map((w) => `<div class="row"><div class="grow"><span class="t1">${esc(w.title)}</span><span class="t2">${esc(w.where)}</span></div>
+    ${w.own ? `<span class="chip info">Added by you</span><button class="icon-btn" aria-label="Remove from queue" data-act="qremove" data-path="${esc(w.path)}" ${busy ? "disabled" : ""}>×</button>`
+      : `<span class="chip">New download</span><button class="btn ghost" data-act="qskip" data-rel="${esc(w.rel)}" ${busy ? "disabled" : ""}>Skip</button>`}</div>`).join("")
+    : `<div class="empty">Nothing waiting. Everything downloaded so far has been cleaned.</div>`;
+  return h + `</section>`;
+}
+
+function vReview() {
+  const items = S.review;
+  if (!items.length) return `<section class="card"><div class="empty" style="padding:48px 20px">All caught up. Nothing is waiting for review.</div></section>`;
+  if (!items.find((v) => v.id === selReview)) selReview = items[0].id;
+  const v = items.find((x) => x.id === selReview), busy = running();
+  let h = `<div style="display:flex;flex-wrap:wrap;gap:20px;align-items:flex-start">
+  <section class="card" style="flex:1 1 300px;min-width:0;padding:10px;display:flex;flex-direction:column;gap:4px">${items.map((x) =>
+    `<button class="rev ${x.id === selReview ? "on" : ""}" data-act="rsel" data-id="${esc(x.id)}"><div class="thumb" style="width:56px;height:32px"></div>
+    <div class="grow"><span class="t1">${esc(x.title)}</span><span class="t2">${esc(x.channel)} · ${x.hits ? plural(x.hits, "flagged word") : "set aside"}</span></div></button>`).join("")}</section>
+  <section class="card pad stack" style="flex:999 1 420px;min-width:0">
+  <div class="col" style="gap:6px"><span class="chip warn" style="align-self:flex-start">Set aside · ${plural(v.hits, "flagged word")} (limit ${esc(S.settings.max_hits)})</span>
+  <h2 style="font-size:20px;margin-top:6px">${esc(v.title)}</h2><span class="t2">${esc(v.channel)}${v.len ? " · " + esc(v.len) + " long" : ""}</span></div>`;
+  if (v.marks.length) h += `<div class="col" style="gap:8px"><strong style="font-size:13px;color:#3A4150">Where the flagged words are</strong>
+    <div class="timeline">${v.marks.map((m) => `<i style="left:${m}%"></i>`).join("")}</div>
+    <div style="display:flex;justify-content:space-between" class="t2"><span>0:00</span><span>${esc(v.len)}</span></div></div>
+    <div class="col" style="gap:8px"><strong style="font-size:13px;color:#3A4150">First moments</strong><div style="display:flex;flex-wrap:wrap;gap:6px">${v.moments.map((m) => `<span class="chip">${esc(m.t)} · ${esc(m.w)}</span>`).join("")}</div></div>`;
+  h += `<div style="display:flex;flex-wrap:wrap;gap:10px;padding-top:12px;border-top:1px solid var(--soft)">
+  <button class="btn primary" data-act="rev" data-a="mute" data-id="${esc(v.id)}" ${busy || !engineOk() ? "disabled" : ""}>Mute all ${v.hits || ""} words</button>
+  <button class="btn" data-act="rev" data-a="keep" data-id="${esc(v.id)}">Keep unmuted</button>
+  <button class="btn" data-act="rev" data-a="preview" data-id="${esc(v.id)}">Preview</button>
+  <button class="btn danger" data-act="rev" data-a="delete" data-id="${esc(v.id)}">Delete video</button></div></section></div>`;
+  return h;
+}
+
+function opt(v, label, cur) { return `<option value="${esc(v)}" ${String(v) === String(cur) ? "selected" : ""}>${esc(label)}</option>`; }
+const DAYS = [["1", "1 day"], ["3", "3 days"], ["7", "7 days"], ["14", "14 days"], ["30", "30 days"]];
+const COLORS = ["#2457D6", "#C2410C", "#17633A", "#6D28D9", "#0E7490"];
+
+function vChannels() {
+  let h = `<section class="card" style="padding:18px 20px"><form data-form="chadd" style="display:flex;flex-wrap:wrap;gap:10px;align-items:flex-end">
+  <label class="col" style="flex:1 1 320px;gap:6px;font-weight:600;font-size:13px;color:#3A4150">Add a channel or playlist
+  <input class="field" name="url" placeholder="Paste a YouTube link, e.g. youtube.com/@ChannelName"></label>
+  <button class="btn primary">Add channel</button></form></section>`;
+  h += `<section class="card" style="overflow:hidden">`;
+  h += S.channels.length ? S.channels.map((c, i) => {
+    const days = DAYS.some((d) => d[0] === String(c.days)) ? DAYS : DAYS.concat([[String(c.days), c.days + " days"]]);
+    return `<div class="row" style="padding:16px 20px"><div style="width:44px;height:44px;border-radius:99px;background:${COLORS[i % COLORS.length]};color:#fff;flex:none;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:16px">${esc((c.name[0] || "?").toUpperCase())}</div>
+    <div class="grow"><span class="t1" style="font-size:15px">${esc(c.name)}</span><span class="t2">${esc(c.url)}</span></div>
+    <label class="col" style="gap:4px;font-weight:600;font-size:12px;color:var(--muted)">Look back<select class="field" data-change="chdays" data-url="${esc(c.url)}">${days.map((d) => opt(d[0], d[1], c.days)).join("")}</select></label>
+    <label class="col" style="gap:4px;font-weight:600;font-size:12px;color:var(--muted)">Profanity<select class="field" data-change="chmode" data-url="${esc(c.url)}">${[["default", "Use default"], ["mute", "Mute words"], ["quarantine", "Set video aside"], ["off", "Don't clean"]].map((d) => opt(d[0], d[1], c.mode)).join("")}</select></label>
+    <button class="icon-btn" aria-label="Remove channel" data-act="chremove" data-url="${esc(c.url)}" data-name="${esc(c.name)}"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14"/></svg></button></div>`;
+  }).join("") : `<div class="empty">No channels yet. Paste a link above to add one.</div>`;
+  h += `</section><p class="sub">The profanity setting per channel takes effect once that channel's first video has downloaded.</p>`;
+  return h;
+}
+
+function vWords() {
+  const w = S.words;
+  return `<section class="card pad stack" style="gap:12px"><h2>Try a sentence</h2><p class="sub">Type what someone might say to see what would be muted.</p>
+  <input class="field" id="testin" aria-label="Test sentence" value="${esc(testText)}">
+  <div id="testout" style="font-size:15px;line-height:2;min-height:34px"></div><span class="t2" id="testsum" style="white-space:normal"></span></section>
+  <div style="display:flex;flex-wrap:wrap;gap:20px;align-items:stretch">
+  <section class="card pad stack" style="flex:1 1 320px;min-width:0;gap:12px"><div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap"><h2>Muted words</h2><span class="chip">${w.count} words &amp; phrases</span></div>
+  <p class="sub">From badwords.txt. Plurals and -ing forms are caught too.</p>
+  <div style="display:flex;flex-wrap:wrap;gap:6px"><span class="chip bad">f***</span><span class="chip bad">s***</span><span class="chip bad">b****</span><span class="chip bad">a******</span><span class="chip">+${Math.max(0, w.count - 4)} more</span></div>
+  <div style="margin-top:auto"><button class="btn" data-act="open" data-what="badwords">Edit list in Notepad</button></div></section>
+  <section class="card pad stack" style="flex:1 1 320px;min-width:0;gap:12px"><div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap"><h2>Never mute</h2><span class="chip ok">${plural(w.ignore.length, "word")}</span></div>
+  <p class="sub">Normal words the list would catch by mistake (ignore.txt).</p>
+  <div style="display:flex;flex-wrap:wrap;gap:6px;max-height:220px;overflow:auto">${w.ignore.map((x) => `<span class="chip ok">${esc(x)}<button class="x" aria-label="Allow muting ${esc(x)} again" data-act="igrem" data-w="${esc(x)}">×</button></span>`).join("")}</div>
+  <form data-form="igadd" style="margin-top:auto;display:flex;gap:10px;flex-wrap:wrap"><input class="field" name="word" style="flex:1 1 160px;min-width:0" aria-label="Word to never mute" placeholder="Add a word"><button class="btn">Add</button></form></section></div>`;
+}
+
+async function runTest() {
+  const inp = $("#testin"); if (!inp) return;
+  testText = inp.value;
+  try {
+    const r = await api("/api/words/test", { text: testText });
+    const out = $("#testout"); if (!out) return;
+    out.innerHTML = r.tokens.map((t) => `<span class="tok ${t.cls}">${esc(t.text)}</span>`).join(" ");
+    $("#testsum").textContent = r.summary;
+  } catch (e) { /* ignore */ }
+}
+
+function seg(key, opts) {
+  const cur = S.settings[key];
+  return `<div class="seg" role="group">${opts.map(([v, l]) => `<button class="${cur === v ? "on" : ""}" aria-pressed="${cur === v}" data-act="setv" data-key="${key}" data-v="${v}">${l}</button>`).join("")}</div>`;
+}
+function sw(key, label) {
+  const on = S.settings[key] === "1";
+  return `<button class="sw ${on ? "on" : ""}" role="switch" aria-checked="${on}" aria-label="${esc(label)}" data-act="setv" data-key="${key}" data-v="${on ? "0" : "1"}"><span></span></button>`;
+}
+function stepper(key, step, min, max, unit) {
+  const v = +S.settings[key];
+  return `<div style="display:flex;align-items:center;gap:6px"><button class="icon-btn box" aria-label="Less" data-act="setv" data-key="${key}" data-v="${Math.max(min, v - step)}">−</button>
+  <span style="min-width:76px;text-align:center;font-weight:600">${v} ${unit}</span><button class="icon-btn box" aria-label="More" data-act="setv" data-key="${key}" data-v="${Math.min(max, v + step)}">+</button></div>`;
+}
+function select(key, opts) {
+  return `<select class="field" data-change="set" data-key="${key}">${opts.map(([v, l]) => opt(v, l, S.settings[key])).join("")}</select>`;
+}
+
+function updatesCard() {
+  const u = S.update || {}, loc = u.local || {};
+  const ver = loc.sha ? `${esc(loc.sha.slice(0, 7))} · ${esc((loc.message || "").slice(0, 60))}` : "Not installed from GitHub yet";
+  let h = `<section class="card pad stack"><h2>Updates</h2>
+  <div class="col" style="gap:4px"><span class="t2">Installed version</span><strong style="font-size:13px;word-break:break-word">${ver}</strong></div>`;
+  if (!u.has_token) {
+    h += `<p class="sub" style="line-height:1.5">Connect to your private <b>${esc(u.repo || "")}</b> repo so Clean Tube can update itself:</p>
+    <ol class="sub" style="margin:0;padding-left:20px;line-height:1.7">
+    <li>On GitHub, open <b>Settings › Developer settings › Personal access tokens › Fine-grained tokens</b> and click <b>Generate new token</b>.</li>
+    <li>Repository access: <b>Only select repositories › prof-filter</b>. Permissions: <b>Contents › Read-only</b>. Pick a long expiration.</li>
+    <li>Generate it, copy it, and paste it here.</li></ol>
+    <form data-form="updtoken" style="display:flex;gap:10px;flex-wrap:wrap"><input class="field" name="token" type="password" autocomplete="off" style="flex:1 1 220px;min-width:0" aria-label="GitHub access key" placeholder="github_pat_..."><button class="btn primary">Connect</button></form>`;
+  } else {
+    if (u.error) h += `<p class="result bad">${esc(u.error)}</p>`;
+    if (u.available) h += `<div class="col" style="gap:6px"><strong style="font-size:13px;color:#1D47B3">Update available</strong>
+      <ul class="sub" style="margin:0;padding-left:20px;line-height:1.6">${(u.changes || []).map((c) => `<li>${esc(c)}</li>`).join("")}</ul></div>`;
+    else if (!u.error && u.checked_at) h += `<p class="result ok">You're up to date.</p>`;
+    h += `<div style="display:flex;gap:10px;flex-wrap:wrap">
+      ${u.available ? `<button class="btn primary" data-act="updapply" ${running() ? "disabled" : ""}>Update now</button>` : ""}
+      <button class="btn" data-act="updcheck" ${u.checking ? "disabled" : ""}>${u.checking ? "Checking..." : "Check for updates"}</button>
+      <button class="btn ghost" data-act="upddisconnect">Disconnect</button></div>
+      <span class="t2">${u.checked_at ? "Last checked " + esc(u.checked_at) + " · checks every 6 hours" : ""}</span>`;
+  }
+  return h + `</section>`;
+}
+
+async function waitForRestart() {
+  let oldPid = null;
+  try { oldPid = (await (await fetch("/api/ping")).json()).pid; } catch (e) { /* already gone */ }
+  $("#banner").innerHTML = `<div class="card" style="padding:14px 16px;border-color:#BCD0F5"><strong>Updating... Clean Tube is restarting.</strong></div>`;
+  clearTimeout(pollT);
+  for (let i = 0; i < 60; i++) {
+    await new Promise((r) => setTimeout(r, 1000));
+    try {
+      const j = await (await fetch("/api/ping", { cache: "no-store" })).json();
+      if (j.pid && j.pid !== oldPid) { location.reload(); return; }
+    } catch (e) { /* restarting */ }
+  }
+  $("#banner").innerHTML = `<div class="offline">Clean Tube didn't come back after the update. Start it again from CleanTube.exe.</div>`;
+}
+
+function vSettings() {
+  const s = S.settings, c = S.checks, busy = running();
+  let h = `<section class="card" style="overflow:hidden"><div class="head"><div class="col"><h2>Check setup</h2><span class="t2">${c.running ? "Checking..." : c.at ? "Last checked " + esc(c.at) : ""}</span></div>
+  <button class="btn" data-act="checks" ${c.running ? "disabled" : ""}>${c.running ? "Checking..." : "Check again"}</button></div>`;
+  h += (c.items || []).map((k) => `<div class="row">${k.ok
+      ? `<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#17633A" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" role="img" aria-label="OK"><circle cx="12" cy="12" r="10"/><path d="M8 12.5l2.5 2.5L16 9.5"/></svg>`
+      : `<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#B42318" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" role="img" aria-label="Problem"><circle cx="12" cy="12" r="10"/><path d="M12 7v6M12 16.5v.5"/></svg>`}
+    <div class="grow"><span class="t1">${esc(k.name)}</span><span class="t2" style="white-space:normal">${esc(k.note)}</span></div>
+    ${k.fix === "install" ? `<button class="btn primary" data-act="install" ${busy ? "disabled" : ""}>${busy && S.status.kind === "install" ? "Installing..." : "Install it"}</button>` : ""}
+    ${k.fix === "gpu" ? `<button class="btn primary" data-act="gpu" ${busy ? "disabled" : ""}>${busy && S.status.kind === "gpu" ? "Setting up..." : "Enable GPU"}</button>` : ""}</div>`).join("") || `<div class="empty">Checking...</div>`;
+  h += `</section><div class="settings-grid">
+  <section class="card pad stack"><h2>Cleaning</h2>
+  <div class="col" style="gap:8px"><span class="lbl">When a video has profanity</span>${seg("clean_mode", [["mute", "Mute the words"], ["quarantine", "Set the whole video aside"]])}</div>
+  <div class="lbl"><span>Set aside instead if more than</span>${stepper("max_hits", 5, 5, 500, "words")}</div>
+  <div class="col" style="gap:8px"><span class="lbl">Accuracy vs. speed</span>${seg("model", [["tiny.en", "Fastest"], ["distil-small.en", "Fast"], ["small.en", "Balanced"], ["distil-medium.en", "Accurate"], ["distil-large-v3", "Most accurate"]])}
+  <small class="t2" style="white-space:normal">"Fast" and "Accurate" are distil models: close to the next step up in accuracy, at about twice the speed. "Most accurate" is best with a graphics card.</small></div>
+  <div class="lbl"><span class="col">Use graphics card (NVIDIA)<small>${S.status.device === "gpu" ? "Last run used the graphics card" : S.status.device === "cpu" ? "Last run used the CPU" : "Used automatically when it's set up"}</small></span>${sw("use_gpu", "Use graphics card")}</div>
+  <div class="lbl"><span class="col">Keep unmuted originals<small>Uses about twice the disk space</small></span>${sw("keep_originals", "Keep unmuted originals")}</div></section>
+  <section class="card pad stack"><h2>Downloads</h2>
+  <label class="lbl">Look back (default)${select("days", DAYS.some((d) => d[0] === s.days) ? DAYS : DAYS.concat([[s.days, s.days + " days"]]))}</label>
+  <label class="lbl">Quality${select("quality", [["1080p", "1080p video"], ["720p", "720p video"], ["480p", "480p video"]])}</label>
+  <label class="lbl"><span class="col">Run automatically<small>${S.is_windows ? "Uses Windows Task Scheduler, even when this window is closed" : "Windows only"}</small></span>${select("schedule", [["off", "Off"], ["1h", "Every hour"], ["3h", "Every 3 hours"], ["6h", "Every 6 hours"], ["12h", "Every 12 hours"], ["24h", "Once a day (6 PM)"]])}</label></section>
+  <section class="card pad stack"><h2>Storage</h2>
+  <div class="lbl"><span class="col">Pause downloads below<small>Stops the disk from filling up mid-download</small></span>${stepper("min_free_gb", 5, 0, 1000, "GB")}</div>
+  <label class="lbl"><span class="col">Delete videos older than<small>Goes to the Recycle Bin; never re-downloaded</small></span>${select("retention_days", [["0", "Never"], ["7", "7 days"], ["14", "14 days"], ["30", "30 days"], ["90", "90 days"]])}</label></section>
+  <section class="card pad stack"><h2>Notifications</h2>
+  <div class="lbl"><span class="col">Windows notification<small>When a run finishes or something needs review</small></span>${sw("notify_pc", "Windows notification")}</div>
+  <div class="lbl"><span class="col">Phone notification<small>Through the free ntfy app</small></span>${sw("notify_phone", "Phone notification")}</div>
+  ${s.notify_phone === "1" ? `<form data-form="ntfy" class="col" style="gap:6px"><label class="col" style="gap:6px;font-weight:600;font-size:13px;color:#3A4150">ntfy topic name<small style="font-weight:400;color:var(--muted)">Subscribe to the same name in the ntfy app. Make it hard to guess.</small>
+  <span style="display:flex;gap:10px;flex-wrap:wrap"><input class="field" name="topic" style="flex:1 1 200px;min-width:0" value="${esc(s.ntfy_topic)}" placeholder="e.g. cleantube-x7k2q9"><button class="btn">Save</button></span></label></form>` : ""}</section>
+  ${updatesCard()}
+  <section class="card pad stack"><h2>Phone (Jellyfin)</h2>
+  <div class="lbl"><span class="col">Move cleaned videos to a Ready folder<small>Point Jellyfin at this folder. Only finished, cleaned videos ever land there.</small></span>
+  <button class="sw ${s.ready_folder ? "on" : ""}" role="switch" aria-checked="${!!s.ready_folder}" aria-label="Move cleaned videos to a Ready folder" data-act="setv" data-key="ready_folder" data-v="${s.ready_folder ? "" : "Ready"}"><span></span></button></div>
+  ${s.ready_folder ? `<div class="col" style="gap:4px"><span class="t2">Cleaned videos go to</span><strong style="word-break:break-all">${esc(S.ready_path)}</strong></div>
+  <form data-form="ready" class="col" style="gap:6px"><label class="col" style="gap:6px;font-weight:600;font-size:13px;color:#3A4150">Change folder<small style="font-weight:400;color:var(--muted)">A name like Ready (inside your YouTube folder) or a full path like D:\\Videos\\Clean Tube</small>
+  <span style="display:flex;gap:10px;flex-wrap:wrap"><input class="field" name="folder" style="flex:1 1 200px;min-width:0" value="${esc(s.ready_folder)}"><button class="btn">Save</button></span></label></form>
+  <div style="display:flex;gap:10px;flex-wrap:wrap"><button class="btn" data-act="open" data-what="ready">Open Ready folder</button><button class="btn" data-act="readymove">Move already-cleaned videos now</button></div>` : ""}</section>
+  </div>`;
+  return h;
+}
+
+/* ---------------- events ---------------- */
+const ACT = {
+  run: (b) => act("/api/run", { kind: b.dataset.kind }, { quiet: true }),
+  cancel: () => act("/api/cancel"),
+  install: () => act("/api/install"),
+  gpu: () => act("/api/gpu"),
+  checks: () => act("/api/checks", {}, { quiet: true }),
+  pick: () => { toast("Opening the file picker..."); return act("/api/queue/pick"); },
+  qremove: (b) => act("/api/queue/remove", { path: b.dataset.path }),
+  qskip: (b) => act("/api/queue/skip", { rel: b.dataset.rel }),
+  rsel: (b) => { selReview = b.dataset.id; renderView(); },
+  rev: (b) => {
+    if (b.dataset.a === "delete" && !confirm("Delete this video? It goes to the Recycle Bin.")) return;
+    return act("/api/review", { action: b.dataset.a, id: b.dataset.id });
+  },
+  chremove: (b) => { if (confirm(`Stop checking ${b.dataset.name}? Videos already downloaded stay.`)) return act("/api/channels/remove", { url: b.dataset.url }); },
+  igrem: (b) => act("/api/words/ignore", { word: b.dataset.w, add: false }, { quiet: true }),
+  setv: (b) => act("/api/settings", { [b.dataset.key]: b.dataset.v }, { quiet: true }),
+  open: (b) => act("/api/open", { what: b.dataset.what }, { quiet: true }),
+  updcheck: () => act("/api/update/check"),
+  upddisconnect: () => { if (confirm("Disconnect from GitHub? Clean Tube will stop checking for updates.")) return act("/api/update/token", { remove: true }); },
+  updapply: async () => {
+    if (!confirm("Install the update now? Clean Tube restarts and your settings, channels, word lists and videos stay as they are.")) return;
+    try { const r = await api("/api/update/apply", {}); toast(r.message); if (r.restart) waitForRestart(); else refresh(true); }
+    catch (e) { toast(e.message); }
+  },
+  readymove: () => { if (confirm("Move every video that's already been cleaned into the Ready folder?")) return act("/api/ready/move"); }
+};
+document.addEventListener("click", (e) => {
+  const t = e.target.closest("[data-tab]");
+  if (t) { tab = t.dataset.tab; renderChrome(); renderView(); window.scrollTo(0, 0); return; }
+  const b = e.target.closest("[data-act]");
+  if (b && !b.disabled && ACT[b.dataset.act]) { e.preventDefault(); ACT[b.dataset.act](b, e); }
+});
+document.addEventListener("change", (e) => {
+  const el = e.target.closest("[data-change]"); if (!el) return;
+  const k = el.dataset.change;
+  if (k === "set") act("/api/settings", { [el.dataset.key]: el.value }, { quiet: true });
+  if (k === "chdays") act("/api/channels/update", { url: el.dataset.url, days: el.value }, { quiet: true });
+  if (k === "chmode") act("/api/channels/update", { url: el.dataset.url, mode: el.value }, { quiet: true });
+});
+document.addEventListener("submit", async (e) => {
+  const f = e.target.closest("[data-form]"); if (!f) return;
+  e.preventDefault();
+  const v = (n) => (f.elements[n] ? f.elements[n].value : "");
+  const k = f.dataset.form;
+  if (k === "qadd") await act("/api/queue/add", { path: v("path") });
+  if (k === "chadd") await act("/api/channels/add", { url: v("url") });
+  if (k === "igadd") await act("/api/words/ignore", { word: v("word"), add: true }, { quiet: true });
+  if (k === "ntfy") await act("/api/settings", { ntfy_topic: v("topic") });
+  if (k === "updtoken") await act("/api/update/token", { token: v("token") });
+  if (k === "ready") await act("/api/settings", { ready_folder: v("folder") });
+});
+document.addEventListener("input", (e) => {
+  if (e.target.id === "testin") { clearTimeout(testT); testT = setTimeout(runTest, 250); }
+});
+document.addEventListener("toggle", (e) => { if (e.target.matches && e.target.matches("details[data-log]")) logOpen = e.target.open; }, true);
+refresh(true);
+</script>
+</body>
+</html>
