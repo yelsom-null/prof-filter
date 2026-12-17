@@ -12,6 +12,8 @@ Windows app for one user (Brent). Runs from his `C:\Users\bmosley\YouTube` folde
   installed Python, so updates never need a rebuild. Avoid changing it.
 
 ## Shipping changes
+Bump `APP_VERSION` (cleantube.py) and `UI_VERSION` (ui.html) to the same new value on every change.
+If they differ, the window shows "Clean Tube needs a restart" (the backend is still the old copy).
 Push to `main`. The installed app compares its `.cleantube-version` sha with `main` and offers the update.
 The updater replaces only names in `APP_FILES` (cleantube.py). If you add a new app file, add it there.
 User data (settings.ini, channels, word lists, videos, archive.txt) must never be in the repo or overwritten.

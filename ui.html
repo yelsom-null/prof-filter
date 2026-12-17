@@ -127,6 +127,7 @@ details.log pre{background:#15181D;color:#D7DCE4;border-radius:10px;padding:12px
 
 <script>
 const TOKEN = "__TOKEN__";
+const UI_VERSION = "2026.12.17"; // must match APP_VERSION in cleantube.py
 let S = null, tab = "home", selReview = null, logOpen = false, pollT = null, testT = null, testText = "That spicy butter was good as shit";
 const LIVE = { home: 1, queue: 1, review: 1 };
 const HEADS = {
@@ -197,6 +198,12 @@ function renderChrome() {
     <button class="btn primary" data-act="updapply" ${running() ? "disabled" : ""}>Update now</button></div>` : "";
   $("#sched-next").textContent = S.next_run ? "Next run: " + S.next_run : "Not scheduled";
   $("#sched-last").textContent = S.status.last_run_text ? "Last run " + S.status.last_run_text : "No runs yet";
+  if (S.app_version !== UI_VERSION) {
+    $("#banner").innerHTML = `<div class="warnbox"><div style="flex:1 1 300px" class="col"><strong style="color:#5B3203">Clean Tube needs a restart to finish updating</strong>
+      <span style="font-size:13px;color:#6B3D07">The window is the new version, but the program behind it is still the old one, so some settings (like turning channels on and off) won't take effect yet.</span></div>
+      <button class="btn primary" data-act="restart">Restart now</button></div>`;
+    return;
+  }
   const st = S.status;
   const showBanner = st.running && !(tab === "home");
   $("#banner").innerHTML = showBanner ? `<div class="card" style="border-color:#BCD0F5;border-radius:14px;padding:14px 16px;display:flex;flex-wrap:wrap;align-items:center;gap:14px">
@@ -507,6 +514,15 @@ const ACT = {
   open: (b) => act("/api/open", { what: b.dataset.what }, { quiet: true }),
   chtoggle: (b) => act("/api/channels/update", { url: b.dataset.url, enabled: b.dataset.v === "1" }, { quiet: true }),
   chrun: async (b) => { await act("/api/run", { kind: "all", channels: [b.dataset.url] }, { quiet: true }); toast(`Checking ${b.dataset.name}...`); tab = "home"; renderChrome(); renderView(); },
+  restart: async () => {
+    try { const r = await api("/api/restart", {}); toast(r.message); waitForRestart(); }
+    catch (e) {
+      if (/unknown action/i.test(e.message)) {
+        $("#banner").innerHTML = `<div class="warnbox"><div class="col" style="gap:6px"><strong style="color:#5B3203">The old version can't restart itself. Do this once:</strong>
+          <span style="font-size:13px;color:#6B3D07;line-height:1.6">1. Close this window.<br>2. Open Task Manager (Ctrl+Shift+Esc), find every <b>pythonw.exe</b> or <b>Python</b> entry, and click <b>End task</b>.<br>3. Open Clean Tube again.</span></div></div>`;
+      } else toast(e.message);
+    }
+  },
   ntest: (b) => act("/api/notify/test", { what: b.dataset.what }),
   updcheck: () => act("/api/update/check"),
   upddisconnect: () => { if (confirm("Disconnect from GitHub? Clean Tube will stop checking for updates.")) return act("/api/update/token", { remove: true }); },

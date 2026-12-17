@@ -13,6 +13,7 @@ from datetime import datetime, timedelta
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
+APP_VERSION = "2026.12.17"  # bump together with UI_VERSION in ui.html on every change
 FROZEN = getattr(sys, "frozen", False)  # running as CleanTube.exe
 ROOT = (Path(sys.executable).parent if FROZEN else Path(__file__).parent).resolve()
 BUNDLE = Path(getattr(sys, "_MEIPASS", ROOT))
@@ -1247,6 +1248,7 @@ def build_state():
         "is_windows": IS_WIN,
         "root": str(ROOT),
         "ready_path": ready_path,
+        "app_version": APP_VERSION,
         "update": dict(UPDATE, has_token=bool(gh_token()), local=local_version(), repo=REPO),
     }
 
@@ -1518,6 +1520,11 @@ class Handler(BaseHTTPRequestHandler):
         if path == "/api/cancel":
             cancel_job()
             return "Cancelling..."
+        if path == "/api/restart":
+            if read_status().get("running") or JOB_LOCK.locked():
+                raise ValueError("Wait for the current run to finish, then restart.")
+            threading.Thread(target=restart, daemon=True).start()
+            return {"ok": True, "message": "Restarting...", "restart": True}
         if path == "/api/notify/test":
             cfg = read_settings()
             if cfg.get("notify_pc") != "1" and not (cfg.get("notify_phone") == "1" and cfg.get("ntfy_topic")):
